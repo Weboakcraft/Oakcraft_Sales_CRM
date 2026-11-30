@@ -634,7 +634,7 @@ function aiCall(body, ms){
     .then(function(j){ if(timer) clearTimeout(timer); return j || { ok:false }; })
     .catch(function(e){ if(timer) clearTimeout(timer); return { ok:false, error:'network' }; });
 }
-var AI_ERR = { no_key:'AI key not set up yet (Informatics Analytics → Settings)', ai_off:'AI is switched off in Settings', daily_cap:'Today\'s AI limit is used up',
+var AI_ERR = { no_key:'AI key not set up yet (AI Dashboard → Settings)', ai_off:'AI is switched off in Settings', daily_cap:'Today\'s AI limit is used up',
   user_cap:'Your AI limit for today is used up', network:'No internet connection', unauthorized:'Please log in again', forbidden:'AI is not enabled for your account' };
 function aiErr(r){ var e = r && r.error; if(e && /unknown ai action|forbidden/.test(T(e) + T(r.hint))) return 'AI drafting needs the latest backend version'; return AI_ERR[e] || 'AI is not available right now'; }
 

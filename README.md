@@ -4,6 +4,18 @@ Enquiry → Quotation → Order → Dispatch pipeline for OakCraft. Single-file 
 (`index.html`) + Pro-forma Quotation Builder (`quotation-builder.html`), data in a
 Google Sheet through an Apps Script backend, plus an Android app (`android/`).
 
+## LEVQORA v94 — original theme back, AI Dashboard for every user (build 2026.11.30.5)
+- **Theme:** the Blue & White theme from v90 is removed; the CRM uses its original colours,
+  sidebar, buttons, tables and light/dark mode again (`index.html`). `css/levqora-ui.css` now
+  only styles the new components (status cards, AI strips, lead cards, View Details, compact lists).
+- **AI Dashboard** (was "Informatics Analytics"): same screen, new name in the menu and heading.
+  Admins see the whole company; every other user sees analytics built on the server only from
+  their own records (`CodeGs_AiUser.gs`, same `_scope` rule as the rest of the CRM).
+- Loading is now robust: 90 s timeout, one automatic retry on a network / server hiccup,
+  readable error + "Try again" instead of a white page, and cached numbers are cleared when a
+  different user logs in on the same device.
+- Tests: `crm_test/test_ai_dash.py` (admin + sales user, retry, error path, theme colours).
+
 ## LEVQORA v92 — compact 5-field cards; everything else in View Details (build 2026.11.30.3)
 
 New: `levqora-compact.js`. No backend change (uses `lead_history` / `ai_lead_review` from v91).

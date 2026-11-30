@@ -1,5 +1,8 @@
 /* ===========================================================================
-   ai-analytics.js  —  "Informatics Analytics" (sirf Administrator / Owner)
+   ai-analytics.js  —  "AI Dashboard"
+     · Administrator / Owner: company-wide analytics (unchanged).
+     · Every other logged-in user: personal analytics built on the server only
+       from the records that user may access (CodeGs_AiUser.gs).
      · Backend: apps-script/CodeGs_AiCore.gs + CodeGs_AiGemini.gs (ai_* actions)
      · Ye file CRM ka koi data nahi badalti. Sirf ek cheez likhti hai:
        order form ka "Linked Lead / Quotation" field (order.quoteId / leadRef).
@@ -37,15 +40,18 @@ function api(action, extra, timeoutMs){
   var init = { method:'POST', redirect:'follow', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, timer = null, timedOut = false;
   if(timeoutMs && typeof AbortController !== 'undefined'){ var ac = new AbortController(); init.signal = ac.signal; timer = setTimeout(function(){ timedOut = true; try{ ac.abort(); }catch(e){} }, timeoutMs); }
   return fetch(CLOUD.url, init)
-    .then(function(r){ return r.json(); })
+    .then(function(r){ return r.text().then(function(t){
+      try{ return JSON.parse(t); }
+      catch(e){ return { ok:false, error:'bad_response', hint:'HTTP ' + r.status + (/<title>([^<]{1,80})/i.test(t) ? ' · ' + RegExp.$1 : '') }; }
+    }); })
     .then(function(j){ if(timer) clearTimeout(timer); return j; })
     .catch(function(e){ if(timer) clearTimeout(timer); return timedOut ? { ok:false, error:'timeout' } : { ok:false, error:'network', hint:String(e && e.message || e) }; });
 }
 function errText(r){
   var e = (r && r.error) || 'error', h = (r && r.hint) || '';
-  var map = { unauthorized:'Session expired — please log in again', forbidden:'This screen is for Administrators only', not_ready:'Backend setup is pending (run ai_setup)',
+  var map = { unauthorized:'Session expired — please log in again', forbidden:'This action is for Administrators only', not_ready:'Backend setup is pending (run ai_setup)',
     no_key:'Gemini API key is not added yet (Settings tab)', ai_off:'AI is turned off in Settings', daily_cap:'Daily AI call limit reached', busy:'A refresh is already running',
-    network:'Network error', gemini_http:'Gemini returned an error', gemini_bad_json:'Could not read the Gemini response', gemini_empty:'Gemini returned an empty answer', timeout:'The AI took too long to answer — please try again', bad_key:'The key does not look valid', empty:'Please type a question' };
+    network:'Network error — check the internet connection', bad_response:'The server sent an unexpected reply', ai_error:'The AI Dashboard could not be built', gemini_http:'Gemini returned an error', gemini_bad_json:'Could not read the Gemini response', gemini_empty:'Gemini returned an empty answer', timeout:'The AI took too long to answer — please try again', bad_key:'The key does not look valid', empty:'Please type a question' };
   return (map[e] || e) + (h ? ' — ' + h : '');
 }
 var SEV = { high:['var(--crit)','High'], medium:['var(--warn)','Medium'], low:['var(--muted)','Low'] };
@@ -79,10 +85,17 @@ function mkChart(id, cfg){
 function killCharts(){ try{ Object.keys(state.charts || {}).forEach(function(k){ try{ state.charts[k].destroy(); }catch(e){} }); state.charts = {}; }catch(e){} }
 
 /* ------------------------------------------------------------------ data */
-function load(force){
+function whoNow(){ try{ return String((AUTH.current() || {}).email || '').toLowerCase(); }catch(e){ return ''; } }
+/* a different user on the same page must never see the previous user's numbers */
+function guardUser(){ var w = whoNow(); if(st.who !== w){ st.who = w; st.dash = null; st.err = null; st.rows = null; st.events = null; st.chat = []; st.mail = null; st.tab = 'overview'; } }
+var RETRY = { network:1, timeout:1, bad_response:1, ai_error:1, busy:1 };
+function load(force, tries){
+  guardUser();
   if(st.loading) return; st.loading = true; st.err = null; if(!st.dash) paint();
-  api('ai_dashboard').then(function(r){
+  tries = tries || 0;
+  api('ai_dashboard', null, 90000).then(function(r){
     st.loading = false;
+    if(!(r && r.ok) && r && RETRY[r.error] && tries < 1){ setTimeout(function(){ load(force, tries + 1); }, 2500); return; }
     if(r && r.ok && r.data && r.data.kpis){ st.dash = r.data; st.err = null; }
     else if(r && r.ok){ st.err = 'Analytics are not ready yet — please try again in a minute'; }
     else if(r && /unknown action/i.test(String(r.error || ''))){ st.err = 'install'; }
@@ -420,11 +433,17 @@ function openDraft(id, kind, lang){
 /* ------------------------------------------------------------------ paint */
 function paint(){
   if(typeof state === 'undefined' || state.view !== VIEW) return;
+  try{ paintMain(); }
+  catch(e){ content.innerHTML = errBox('The AI Dashboard could not be displayed: ' + (e && e.message || e)); }
+  if(!String(content.innerHTML || '').trim()) content.innerHTML = errBox('The AI Dashboard did not load.');
+}
+function errBox(msg){ return '<div class="panel" style="text-align:center;padding:40px"><div style="color:var(--crit);font-weight:700">' + esc(msg) + '</div><div style="margin-top:12px"><button class="btn sm" data-ai-act="reload">Try again</button></div></div>'; }
+function paintMain(){
   var d = st.dash, head;
   if(!loggedIn()){ content.innerHTML = '<div class="panel">Please log in.</div>'; return; }
   if(!isAdmin() && st.tab === 'settings') st.tab = 'overview';
   if(st.err === 'install'){ content.innerHTML = vInstall(); return; }
-  if(!d){ content.innerHTML = '<div class="panel" style="text-align:center;color:var(--muted);padding:40px">' + (st.err ? esc(st.err) + '<div style="margin-top:12px"><button class="btn sm" data-ai-act="reload">Try again</button></div>' : 'Loading analytics…') + '</div>'; return; }
+  if(!d){ content.innerHTML = st.err ? errBox(st.err) : '<div class="panel" style="text-align:center;color:var(--muted);padding:40px">Loading your AI Dashboard…</div>'; return; }
   head = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="display:flex;gap:4px;flex-wrap:wrap">'
     + myTabs().map(function(t){ var badge = t[0] === 'alerts' && d.kpis.alertsHigh ? ' <span style="background:var(--crit);color:#fff;border-radius:9px;padding:0 6px;font-size:11px">' + d.kpis.alertsHigh + '</span>' : ''; return '<button class="btn sm' + (st.tab === t[0] ? ' primary' : ' ghost') + '" data-ai-tab="' + t[0] + '">' + t[1] + badge + '</button>'; }).join('')
     + '</div><span style="margin-left:auto;font-size:12px;color:var(--muted)">' + (st.busy && st.busy !== 'ask' ? esc(st.busy) + '…' : 'Data: ' + esc(when(d.generatedAt))) + '</span><button class="btn sm" data-ai-act="refresh"' + (st.busy ? ' disabled' : '') + '>↻ Refresh now</button></div>';
@@ -515,7 +534,7 @@ document.addEventListener('keydown', function(ev){
 });
 
 /* ------------------------------------------------------------------ nav + view */
-try{ if(typeof PAGE_META !== 'undefined') PAGE_META[VIEW] = ['Informatics Analytics', metaSub()]; }catch(e){}
+try{ if(typeof PAGE_META !== 'undefined') PAGE_META[VIEW] = ['AI Dashboard', metaSub()]; }catch(e){}
 function addNav(){
   try{
     var nav = document.querySelector('.nav') || $('nav'); if(!nav) return;
@@ -525,7 +544,7 @@ function addNav(){
     var after = nav.querySelector('a[data-view="dashboard"]'); if(!after) return;
     var a = document.createElement('a');
     a.setAttribute('data-view', VIEW);
-    a.innerHTML = ((typeof I !== 'undefined' && I.dash) ? I.dash : '') + '<span>Informatics Analytics</span>';
+    a.innerHTML = ((typeof I !== 'undefined' && I.dash) ? I.dash : '') + '<span>AI Dashboard</span>';
     a.addEventListener('click', function(){ setView(VIEW); });
     after.parentNode.insertBefore(a, after.nextSibling);
   }catch(e){}
@@ -537,7 +556,8 @@ addNav(); [300, 1200, 3000, 8000].forEach(function(t){ setTimeout(addNav, t); })
   window.setView = function(v){
     if(v !== VIEW){ try{ addNav(); }catch(e){} return _setView.apply(this, arguments); }
     if(!loggedIn()){ return _setView.call(this, 'dashboard'); }
-    try{ PAGE_META[VIEW][1] = metaSub(); }catch(e){}
+    guardUser();
+    try{ PAGE_META[VIEW] = ['AI Dashboard', metaSub()]; }catch(e){}
     try{ state.view = VIEW; }catch(e){}
     try{
       document.querySelectorAll('.nav a').forEach(function(x){ x.classList.toggle('active', x.dataset.view === VIEW); });
