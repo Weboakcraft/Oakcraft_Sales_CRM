@@ -44,6 +44,10 @@ rm -rf "$OUT"; mkdir -p "$OUT/gen" "$OUT/obj" "$OUT/assets/www"
 cp ../index.html ../quotation-builder.html ../manifest.webmanifest ../logo.png ../logo-sm.png "$OUT/assets/www/"
 # GP (fayda ya ghata) — bina inke app me GP panel khali rahega
 cp ../gp-bridge.js ../gp-quotation.js ../gp-order.js "$OUT/assets/www/"
+# v90: every other top-level script the page loads (Informatics Analytics, customer
+# search, LEVQORA UI) and the theme stylesheet — without them the app missed those features
+cp ../ai-analytics.js ../cust-search.js ../levqora-ui.js "$OUT/assets/www/"
+cp -r ../css "$OUT/assets/www/"
 cp -r ../icons ../lib "$OUT/assets/www/"
 echo "   assets: $(du -sh "$OUT/assets/www" | cut -f1)"
 

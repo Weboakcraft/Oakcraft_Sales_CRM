@@ -23,6 +23,11 @@ function num(v){ var x = parseFloat(v); return isFinite(x) ? x : 0; }
 function inr(n){ n = Math.round(num(n)); return '₹' + n.toLocaleString('en-IN'); }
 function inrShort(n){ n = num(n); if(n >= 1e7) return '₹' + (n/1e7).toFixed(2) + ' Cr'; if(n >= 1e5) return '₹' + (n/1e5).toFixed(2) + ' L'; return inr(n); }
 function isAdmin(){ try{ return !!(typeof AUTH !== 'undefined' && AUTH.isAdmin && AUTH.isAdmin()); }catch(e){ return false; } }
+/* v90: every logged-in user gets the screen. Non-admins get PERSONAL analytics —
+   the server builds them only from records that user may access (CodeGs_AiUser.gs). */
+function loggedIn(){ try{ return !!(typeof AUTH !== 'undefined' && AUTH.current && AUTH.current()); }catch(e){ return false; } }
+function myTabs(){ return isAdmin() ? TABS : TABS.filter(function(t){ return t[0] !== 'settings'; }).map(function(t){ return t[0] === 'team' ? ['team', 'My Performance'] : t; }); }
+function metaSub(){ return isAdmin() ? 'Leads, quotations and orders — rules + AI insights (whole company)' : 'Your own leads, quotations and orders — AI insights from your data only'; }
 function say(m){ try{ toast(m); }catch(e){} }
 function cssVar(n, d){ try{ var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || d; }catch(e){ return d; } }
 function palette(){ return ['--s1','--s2','--s4','--s3','--s5','--s6','--s7','--s8'].map(function(k){ return cssVar(k, '#2a78d6'); }); }
@@ -78,7 +83,8 @@ function load(force){
   if(st.loading) return; st.loading = true; st.err = null; if(!st.dash) paint();
   api('ai_dashboard').then(function(r){
     st.loading = false;
-    if(r && r.ok && r.data){ st.dash = r.data; st.err = null; }
+    if(r && r.ok && r.data && r.data.kpis){ st.dash = r.data; st.err = null; }
+    else if(r && r.ok){ st.err = 'Analytics are not ready yet — please try again in a minute'; }
     else if(r && /unknown action/i.test(String(r.error || ''))){ st.err = 'install'; }
     else st.err = errText(r);
     paint(); if(force && st.dash && !st.err) say('Data refreshed');
@@ -415,13 +421,14 @@ function openDraft(id, kind, lang){
 function paint(){
   if(typeof state === 'undefined' || state.view !== VIEW) return;
   var d = st.dash, head;
-  if(!isAdmin()){ content.innerHTML = '<div class="panel">This screen is for Administrators only.</div>'; return; }
+  if(!loggedIn()){ content.innerHTML = '<div class="panel">Please log in.</div>'; return; }
+  if(!isAdmin() && st.tab === 'settings') st.tab = 'overview';
   if(st.err === 'install'){ content.innerHTML = vInstall(); return; }
   if(!d){ content.innerHTML = '<div class="panel" style="text-align:center;color:var(--muted);padding:40px">' + (st.err ? esc(st.err) + '<div style="margin-top:12px"><button class="btn sm" data-ai-act="reload">Try again</button></div>' : 'Loading analytics…') + '</div>'; return; }
   head = '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div style="display:flex;gap:4px;flex-wrap:wrap">'
-    + TABS.map(function(t){ var badge = t[0] === 'alerts' && d.kpis.alertsHigh ? ' <span style="background:var(--crit);color:#fff;border-radius:9px;padding:0 6px;font-size:11px">' + d.kpis.alertsHigh + '</span>' : ''; return '<button class="btn sm' + (st.tab === t[0] ? ' primary' : ' ghost') + '" data-ai-tab="' + t[0] + '">' + t[1] + badge + '</button>'; }).join('')
+    + myTabs().map(function(t){ var badge = t[0] === 'alerts' && d.kpis.alertsHigh ? ' <span style="background:var(--crit);color:#fff;border-radius:9px;padding:0 6px;font-size:11px">' + d.kpis.alertsHigh + '</span>' : ''; return '<button class="btn sm' + (st.tab === t[0] ? ' primary' : ' ghost') + '" data-ai-tab="' + t[0] + '">' + t[1] + badge + '</button>'; }).join('')
     + '</div><span style="margin-left:auto;font-size:12px;color:var(--muted)">' + (st.busy && st.busy !== 'ask' ? esc(st.busy) + '…' : 'Data: ' + esc(when(d.generatedAt))) + '</span><button class="btn sm" data-ai-act="refresh"' + (st.busy ? ' disabled' : '') + '>↻ Refresh now</button></div>';
-  content.innerHTML = head + '<div id="aiBody"></div>';
+  content.innerHTML = head + (isAdmin() ? '' : '<div class="lq-ai" style="padding:10px 14px;margin-bottom:12px"><div class="lq-ai-head" style="margin:0"><span class="lq-ai-badge">Personal</span><div class="lq-ai-sub" style="font-size:12.5px">These analytics, alerts and AI answers are built only from the records you can access in the CRM' + (d.counts ? ' — ' + (d.counts.orders || 0) + ' orders, ' + (d.counts.quotations || 0) + ' quotations, ' + ((d.counts.enquiries || 0) + (d.counts.metaLeads || 0) + (d.counts.indiamartLeads || 0)) + ' leads' : '') + '. Other users\' data is never included.</div></div></div>') + '<div id="aiBody"></div>';
   paintBody();
 }
 function paintBody(){
@@ -436,6 +443,7 @@ function paintBody(){
     else if(t === 'actions') h = vActions(d); else if(t === 'collect') h = vCollect(d); else if(t === 'marketing') h = vMarketing(d); else if(t === 'customers') h = vCustomers(d); else if(t === 'review') h = vReview(d);
   }catch(e){ h = '<div class="panel">Could not render this screen: ' + esc(e && e.message) + '</div>'; }
   box.innerHTML = h;
+  if(!isAdmin()){ try{ box.querySelectorAll('[data-ai-act="analyse"],[data-ai-act="testKey"],[data-ai-act="saveKey"],[data-ai-act="delKey"],[data-ai-act="saveSettings"],[data-ai-act="mailTest"]').forEach(function(b){ b.remove(); }); }catch(e){} }
   try{ if(t === 'overview') cOverview(d); else if(t === 'sources') cGroups(d, 'src'); else if(t === 'team') cGroups(d, 'team'); }catch(e){}
   if(t === 'ask'){ var c = $('aiChat'); if(c) c.scrollTop = c.scrollHeight; }
 }
@@ -507,12 +515,12 @@ document.addEventListener('keydown', function(ev){
 });
 
 /* ------------------------------------------------------------------ nav + view */
-try{ if(typeof PAGE_META !== 'undefined') PAGE_META[VIEW] = ['Informatics Analytics', 'Leads, quotations and orders — rules + AI insights (Administrators only)']; }catch(e){}
+try{ if(typeof PAGE_META !== 'undefined') PAGE_META[VIEW] = ['Informatics Analytics', metaSub()]; }catch(e){}
 function addNav(){
   try{
     var nav = document.querySelector('.nav') || $('nav'); if(!nav) return;
     var have = nav.querySelector('a[data-view="' + VIEW + '"]');
-    if(!isAdmin()){ if(have) have.style.display = 'none'; return; }
+    if(!loggedIn()){ if(have) have.style.display = 'none'; return; }
     if(have){ have.style.display = ''; return; }
     var after = nav.querySelector('a[data-view="dashboard"]'); if(!after) return;
     var a = document.createElement('a');
@@ -528,7 +536,8 @@ addNav(); [300, 1200, 3000, 8000].forEach(function(t){ setTimeout(addNav, t); })
   if(typeof _setView !== 'function') return;
   window.setView = function(v){
     if(v !== VIEW){ try{ addNav(); }catch(e){} return _setView.apply(this, arguments); }
-    if(!isAdmin()){ say('This screen is for Administrators only'); return _setView.call(this, 'dashboard'); }
+    if(!loggedIn()){ return _setView.call(this, 'dashboard'); }
+    try{ PAGE_META[VIEW][1] = metaSub(); }catch(e){}
     try{ state.view = VIEW; }catch(e){}
     try{
       document.querySelectorAll('.nav a').forEach(function(x){ x.classList.toggle('active', x.dataset.view === VIEW); });

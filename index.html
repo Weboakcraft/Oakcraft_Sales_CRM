@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://script.google.com" crossorigin>
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
-<meta name="theme-color" content="#0f1729">
+<meta name="theme-color" content="#0b2f78">
 <meta name="application-name" content="LEVQORA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -8454,7 +8454,7 @@ guardDelete('bulkDeleteProducts', 'products');
  *     kisi CRM data / workflow ko touch nahi karta.                        *
  *     >>> Har web release par OC_WEB_BUILD badhayein (YYYY.MM.DD.n) <<<   *
  * ====================================================================== */
-var OC_WEB_BUILD = '2026.11.11.6';
+var OC_WEB_BUILD = '2026.11.30.1';
 (function(){
   if(window.OakAndroid) return;                       // Android: apna banner hai
   if(!/^https?:$/.test(location.protocol)) return;    // file:// / assets: kuch nahi
@@ -22352,10 +22352,14 @@ console.log('[oc v69/v70/v73] lead coordinator (status + assign, sees all):', CO
 <!-- Informatics Analytics (v80) -- sirf Administrator. Backend: apps-script/CodeGs_AiCore.gs
      + CodeGs_AiGemini.gs. Sabse aakhir me load hona chahiye (setView / DB.save wrap karta hai).
      Kuch badlo to ?v= number badhao aur OC_WEB_BUILD bhi. -->
-<script src="ai-analytics.js?v=4"></script>
+<script src="ai-analytics.js?v=5"></script>
 
 <!-- Searchable customer picker (v82): search box on top of every customer dropdown. -->
 <script src="cust-search.js?v=2"></script>
+
+<!-- LEVQORA UI v90: Blue & White theme, Orders/Dispatch by status, premium cards, LEVQORA AI. -->
+<link rel="stylesheet" href="css/levqora-ui.css?v=90">
+<script src="levqora-ui.js?v=90"></script>
 
 </body>
 </html>

@@ -4,6 +4,17 @@ Enquiry → Quotation → Order → Dispatch pipeline for OakCraft. Single-file 
 (`index.html`) + Pro-forma Quotation Builder (`quotation-builder.html`), data in a
 Google Sheet through an Apps Script backend, plus an Android app (`android/`).
 
+## LEVQORA v90 — Blue & White theme, Orders/Dispatch by status, premium cards, AI for everyone (build 2026.11.30.1)
+
+New files: `css/levqora-ui.css` (design system), `levqora-ui.js` (logic), `apps-script/CodeGs_AiAssist.gs`, `apps-script/CodeGs_AiUser.gs` (both at the **bottom** of the Apps Script file list). Deployed as backend Version 62 (rollback: Version 61).
+
+- **Theme.** Professional blue & white; dark mode is a deep navy blue. One set of tokens for colours, type, spacing, buttons, navigation, tables, chips and modals.
+- **Orders = Confirmed / In Production / Ready.** **Dispatch = Dispatched / Delivered / Cancelled.** A cancelled order without a dispatch record appears in Dispatch as a read-only row (View order) — no dispatch record is created for it. Cards, sidebar badges, filters and Excel export follow the same split. A save that happens while a list is filtered keeps every hidden record (guard in `levqora-ui.js`).
+- **Cards.** New status cards for Orders and Dispatch (count, value, share bar, late / past-ETA tags) and every other KPI card in the CRM gets the same design.
+- **LEVQORA AI (all users).** Order risk and delay prediction from your own past delivery times, AI insight strips on Orders and Dispatch (click = filter), *My Day* on the Dashboard, lead score + next best action in the enquiry form, AI Assist in the order detail with WhatsApp / e-mail drafts (Gemini via `ai_assist`, template fallback, never sent automatically, 40 AI calls per user per day).
+- **Informatics Analytics for every user.** Administrators keep the company view. Everyone else gets a personal dashboard built on the server from `_scope(collection, rows, user)` — the same access rule as the CRM — so no user can see another user's records, counts or AI answers. Settings / API key / batch analysis / customer e-mail stay admin-only. Check with `aiu_selfTest()` in the editor (read-only).
+- **Android app** now also packs `ai-analytics.js`, `cust-search.js`, `levqora-ui.js` and `css/` (the first two were missing before, so the app had no Informatics Analytics or searchable customer picker).
+
 ## Searchable customer dropdown (v82, build 2026.11.11.5)
 
 `cust-search.js` — every customer dropdown (New Order, New Enquiry) now opens a panel with a search box on top and the customer list below. Search matches company name, contact person, city and phone. Customers who already have orders are listed first. The underlying `<select>` is unchanged, so saving works as before.
