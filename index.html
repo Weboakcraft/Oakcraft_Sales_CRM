@@ -16,9 +16,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="LEVQORA">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=52">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=52">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=52">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png?v=53">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=53">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=53">
 <!-- Chart.js is bundled locally (lib/) so the app also works inside the Android APK / offline;
      the CDN copy is only a fallback. It is deferred so it never blocks HTML parsing. -->
 <script defer src="lib/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';document.head.appendChild(s)"></script>
@@ -266,7 +266,7 @@ td .sub{color:var(--muted);font-size:12px}
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="brand">
-      <img class="logo" src="icons/icon-192.png?v=52" alt="LEVQORA" width="38" height="38" style="object-fit:contain;background:#fff;padding:2px">
+      <img class="logo" src="icons/icon-192.png?v=53" alt="LEVQORA" width="38" height="38" style="object-fit:contain;background:#fff;padding:2px">
       <div><h1>LEVQORA</h1><span>Sales CRM Software</span></div>
     </div>
     <nav class="nav" id="nav">
@@ -297,7 +297,7 @@ td .sub{color:var(--muted);font-size:12px}
   <div class="main">
     <header class="topbar">
       <button class="icon-btn menu-btn" id="menuBtn" title="Menu" aria-label="Open menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-      <img src="logo-sm.png?v=52" alt="LEVQORA" width="40" height="40" decoding="async" fetchpriority="low" style="width:40px;height:40px;object-fit:contain;background:#fff;border-radius:8px;padding:3px;margin-right:6px;flex:none;">
+      <img src="logo-sm.png?v=53" alt="LEVQORA" width="40" height="40" decoding="async" fetchpriority="low" style="width:40px;height:40px;object-fit:contain;background:#fff;border-radius:8px;padding:3px;margin-right:6px;flex:none;">
       <div class="page-title" id="pageTitle">Dashboard<small id="pageSub">Sales performance overview</small></div>
       <div class="search" id="searchBox"><input id="globalSearch" placeholder="Search customers, orders…"></div>
       <button class="icon-btn" id="themeBtn" title="Toggle theme"></button>
@@ -2369,7 +2369,7 @@ function renderLogin(msg){
   let ov=document.getElementById('loginOverlay'); if(!ov){ ov=document.createElement('div'); ov.id='loginOverlay'; document.body.appendChild(ov); }
   ov.setAttribute('style', 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f1729,#1a2540);padding:20px');
   ov.innerHTML = `<div style="width:100%;max-width:380px;background:#fff;border-radius:16px;padding:30px;box-shadow:0 20px 60px rgba(0,0,0,.4)">
-    <div style="text-align:center;margin-bottom:6px"><img src="logo.png?v=52" alt="LEVQORA Sales CRM Software" style="width:100%;max-width:260px;height:auto;display:inline-block"></div>
+    <div style="text-align:center;margin-bottom:6px"><img src="logo.png?v=53" alt="LEVQORA Sales CRM Software" style="width:100%;max-width:260px;height:auto;display:inline-block"></div>
     <h3 style="margin:18px 0 4px;color:#111">Sign in</h3>
     <div id="loginMsg" style="font-size:12.5px;color:#d03b3b;min-height:18px;margin-bottom:6px">${msg||''}</div>
     <label style="font-size:12px;color:#888">Email</label>
