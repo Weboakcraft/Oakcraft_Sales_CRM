@@ -20,6 +20,7 @@ on:
       - ai-analytics.js
       - cust-search.js
       - levqora-ui.js
+      - levqora-leads.js
       - "css/**"
       - manifest.webmanifest
       - "logo*.png"

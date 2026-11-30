@@ -4,6 +4,16 @@ Enquiry → Quotation → Order → Dispatch pipeline for OakCraft. Single-file 
 (`index.html`) + Pro-forma Quotation Builder (`quotation-builder.html`), data in a
 Google Sheet through an Apps Script backend, plus an Android app (`android/`).
 
+## LEVQORA v91 — lead sections: premium cards, lead AI, View Details timeline, AI lead review (build 2026.11.30.2)
+
+New: `levqora-leads.js`, `apps-script/CodeGs_LeadActivity.gs` (bottom of the Apps Script file list; backend Version 63, rollback Version 62).
+
+- **Every change is recorded on the server.** Each web-app save of an Enquiry, Meta / GeM or IndiaMART lead is compared with the stored record and one `activity` row is written per changed field (status, follow-up date, note / remark, owner, qty, product, value, qualification…) with the server time and the logged-in user. Append-only; the stale-write guard's decision is respected; bulk uploads skip per-lead "created" lines; at most 60 rows per save, written 10 at a time. The "before" snapshot is taken outside the save lock.
+- **View Details** replaces the ⏱ icon (and is added to GeM / Enquiry rows): full time-stamped timeline grouped by day, remarks highlighted, who did what, plus facts (first response, follow-ups, missed / late follow-ups, days since last activity). Loaded from the server (`lead_history`) so changes from every device appear. Only users who can see the lead in the CRM get its history (`_scope`).
+- **AI lead review** (`ai_lead_review`): mistakes, missed / late follow-ups, missed opportunities, what to do differently, could it have converted, recommendations, next best action — from the lead's real history; facts are computed first, AI writes only from them. Cached per lead until the history changes.
+- **Lead sections** (Enquiries, Qualified, Follow-ups, IndiaMART, Meta, GeM): status cards with icon, share of leads and bar; an AI strip (new & not contacted, follow-up overdue / today, hot leads, call not picked 2+ times, going cold, qualified without quotation) that opens the matching leads.
+- Check: `la_selfTest()` in the editor (read-only).
+
 ## LEVQORA v90 — Blue & White theme, Orders/Dispatch by status, premium cards, AI for everyone (build 2026.11.30.1)
 
 New files: `css/levqora-ui.css` (design system), `levqora-ui.js` (logic), `apps-script/CodeGs_AiAssist.gs`, `apps-script/CodeGs_AiUser.gs` (both at the **bottom** of the Apps Script file list). Deployed as backend Version 62 (rollback: Version 61).
