@@ -4,6 +4,13 @@ Enquiry → Quotation → Order → Dispatch pipeline for OakCraft. Single-file 
 (`index.html`) + Pro-forma Quotation Builder (`quotation-builder.html`), data in a
 Google Sheet through an Apps Script backend, plus an Android app (`android/`).
 
+## LEVQORA v95 — Qualified row buttons no longer overlap (build 2026.11.30.6)
+- The theme sizes `.row-actions` buttons for 30 px icons. In Qualified the text buttons
+  "Open" and "Details", with "View Details" between them, spilled over each other and
+  past the table edge. They are now laid out as View Details on top, Open + Details
+  below, each sized to its label (`css/levqora-ui.css`). Display only — no data or logic changed.
+- Tests: `crm_test/test_qualified.py` (no overlap / clipping, all three buttons work, nothing written).
+
 ## LEVQORA v94 — original theme back, AI Dashboard for every user (build 2026.11.30.5)
 - **Theme:** the Blue & White theme from v90 is removed; the CRM uses its original colours,
   sidebar, buttons, tables and light/dark mode again (`index.html`). `css/levqora-ui.css` now

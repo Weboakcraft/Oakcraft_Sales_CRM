@@ -263,3 +263,14 @@ button.lql-vd:hover{background:var(--brand)!important;color:#fff!important}
   .lql-acts{flex-direction:column;align-items:stretch}
   .lql-act select{width:100%}
 }
+
+/* Row action buttons next to "View Details" (Qualified, Follow-ups and other lead tables).
+   The theme sizes .row-actions buttons for 30 px icons, so the text buttons "Open" /
+   "Details" spilled over each other once "View Details" sat between them. Lay them out
+   as a small grid: View Details on top, the original buttons below, each sized to its label. */
+.row-actions:has(.lql-vd){display:grid!important;grid-template-columns:max-content max-content;gap:4px;justify-content:end;align-items:center}
+.row-actions:has(.lql-vd) .lql-vd{grid-column:1 / -1;order:-1;justify-content:center;text-align:center}
+.row-actions:has(.lql-vd) button{margin:0}
+.row-actions:has(.lql-vd) button:not(.lql-vd):not(:has(svg)){width:auto;height:26px;min-width:0;padding:0 7px;white-space:nowrap;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface)}
+td:has(> .row-actions .lql-vd){white-space:nowrap;width:1%;padding-right:14px!important}
+table:has(.row-actions .lql-vd) thead th{white-space:normal}
