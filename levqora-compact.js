@@ -35,6 +35,8 @@ function msOf(v){
 }
 function fdt(v, withTime){
   var t = msOf(v); if(!t) return T(v) || '—';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(T(v).trim())) withTime = false;          /* date only: no fake 05:30 */
+  else if(/T00:00:00(\.000)?Z$/.test(T(v).trim())) withTime = false;
   var d = new Date(t), s = pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
   if(withTime && (d.getHours() || d.getMinutes())) s += ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   return s;
@@ -75,7 +77,7 @@ function leadCard(v, r){
     src: srcOf(v, r),
     name: T(r.customer || r.full_name || r.sender_name || r.name || r.company || '—'),
     phone: T(r.phone || r.phone_number || r.sender_mobile || r.mobile || (v === 'enquiries' ? custPhone(r) : '')),
-    status: T(r.stage || r.status || r.lead_status)
+    status: (window.LQL && LQL.leadStatus) ? LQL.leadStatus(v === 'enquiries' ? 'enquiries' : 'x', r) : T(r.lead_status || r.stage || r.status)
   };
 }
 

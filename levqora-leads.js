@@ -95,9 +95,21 @@ function iconFor(label){
 var LEAD_VIEWS = { enquiries:1, qualified:1, followups:1, indiamart:1, metaLeads:1, gem:1 };
 LQL.LEAD_VIEWS = LEAD_VIEWS;
 var LEAD_COLLS = { enquiries:1, metaLeads:1, indiamartLeads:1 };
+/* the CRM status of IndiaMART / Meta leads is `lead_status` (codes like QUOTATION_SENT) */
+var ST_LABEL = { NEW:'New', CREATED:'New', CONTACTED:'Contacted', CALL_NOT_PICK:'Call Not Pick', FOLLOW_UP:'Follow-up', QUALIFIED:'Qualified', NOT_QUALIFIED:'Not Qualified',
+  SYSTEM_MASTER:'System Master', QUOTATION_SENT:'Quotation Sent', QUOTED:'Quoted', PROPOSAL:'Proposal', WON:'Won', LOST:'Lost', UNASSIGNED:'Unassigned' };
+function stLabel(v){
+  var s = T(v).trim(); if(!s) return '';
+  var k = s.toUpperCase().replace(/[\s\-]+/g, '_');
+  if(ST_LABEL[k]) return ST_LABEL[k];
+  return /[a-z]/.test(s) ? s : s.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+}
+LQL.stLabel = stLabel;
+function leadStatus(coll, r){ return stLabel(coll === 'enquiries' ? r.stage : (r.lead_status || r.stage || r.status)); }
+LQL.leadStatus = leadStatus;
 function norm(coll, r){
   if(!r) return null;
-  var st = coll === 'enquiries' ? T(r.stage) : (coll === 'metaLeads' ? T(r.stage || r.lead_status) : T(r.status || r.stage || r.lead_status));
+  var st = leadStatus(coll, r);
   return {
     coll: coll, id: T(r.id), raw: r,
     name: T(r.customer || r.full_name || r.name || r.sender_name || r.company || r.id),
@@ -351,7 +363,8 @@ function infoHTML(l){
     if(typeof v === 'object'){ try{ v = JSON.stringify(v); }catch(e){ v = T(v); } }
     v = T(v); if(/^data:/.test(v)) v = '(file)';
     if(/^(owner|assigned_to|updatedBy|statusBy|followUpBy|respBy)$/.test(k)) v = userName(v) || v;
-    else if(/(date|time|At)$/i.test(k) && msOf(v)) v = fdate(v) + (ftime(v) && ftime(v) !== '00:00:00' ? ' ' + ftime(v) : '');
+    else if(/(date|time|At)$/i.test(k) && msOf(v)) v = fdate(v) + (/^\d{4}-\d{2}-\d{2}$/.test(v.trim()) || /T00:00:00(\.000)?Z$/.test(v.trim()) ? '' : (ftime(v) && ftime(v) !== '00:00:00' ? ' ' + ftime(v) : ''));
+    else if(/^(lead_status|status|stage)$/.test(k)) v = stLabel(v) + (stLabel(v) !== v ? ' (' + v + ')' : '');
     rows.push('<div class="lql-kv"><span>' + E(lbl(k)) + '</span><b>' + E(v.length > 600 ? v.slice(0, 599) + '…' : v) + '</b></div>');
   });
   if(l.coll === 'enquiries'){

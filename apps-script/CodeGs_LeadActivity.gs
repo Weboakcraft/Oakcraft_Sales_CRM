@@ -182,7 +182,7 @@ function la_rows_(coll, id){
       for(var j = 0; j < out.length; j++){
         var o = out[j]; if(o === r || o.src === 'server') continue;
         var f = (o.field === 'stage') ? 'status' : o.field;
-        if(f === r.field && la_s_(o.to).toLowerCase() === la_s_(r.to).toLowerCase() && Math.abs(Date.parse(o.ts) - Date.parse(r.ts)) < 10 * 60000){ dup = true; break; }
+        if(f === r.field && la_key_(o.to) === la_key_(r.to) && Math.abs(Date.parse(o.ts) - Date.parse(r.ts)) < 10 * 60000){ dup = true; break; }
       }
       if(dup) continue;
     }
@@ -191,6 +191,9 @@ function la_rows_(coll, id){
   return keep;
 }
 
+/* QUOTATION_SENT == Quotation Sent == quotation-sent (for comparing status values) */
+function la_key_(v){ return la_s_(v).toLowerCase().replace(/[\s_\-]+/g, ' ').trim(); }
+
 /* ---- facts from the real history (pure, no AI) ---- */
 function la_ms_(v){ if(!v) return 0; if(Object.prototype.toString.call(v) === '[object Date]') return v.getTime(); var t = Date.parse(v); if(!isNaN(t)) return t;
   var m = String(v).match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
@@ -198,7 +201,7 @@ function la_ms_(v){ if(!v) return 0; if(Object.prototype.toString.call(v) === '[
   return 0; }
 function la_facts_(lead, rows, nowMs){
   var DAY = 864e5, created = la_ms_(lead.query_time || lead.created_time_ist || lead.createdAt || lead.date) || (rows[0] ? la_ms_(rows[0].ts) : 0);
-  var status = la_s_(lead.stage || lead.status || lead.lead_status || 'New');
+  var status = la_s_(lead.lead_status || lead.stage || lead.status || 'New');   /* lead_status = CRM status for IndiaMART / Meta */
   var acts = rows.filter(function(r){ return r.field !== 'created'; });
   var firstMs = 0, i;
   for(i = 0; i < acts.length; i++){ if(acts[i].field !== 'assigned'){ firstMs = la_ms_(acts[i].ts); break; } }
@@ -225,7 +228,7 @@ function la_facts_(lead, rows, nowMs){
     if(!next && dueEnd < nowMs) missed.push({ due: f.due, status: 'missed — no activity since', daysLate: Math.round((nowMs - dueEnd) / DAY) });
     else if(next && next > dueEnd) missed.push({ due: f.due, status: 'late', daysLate: Math.round((next - dueEnd) / DAY) });
   });
-  var open = !/won|lost|not qualified|converted|closed/i.test(status);
+  var open = !/won|lost|not[ _]qualified|converted|closed/i.test(status);
   return {
     status: status, open: open, source: la_s_(lead.source || lead.platform || ''), product: la_s_(lead.product || lead.subject || ''), qty: la_s_(lead.qty || lead.quantity || lead.qualQty || ''),
     value: la_s_(lead.value || ''), createdAt: created ? new Date(created).toISOString() : '', ageDays: created ? Math.round((nowMs - created) / DAY) : null,
@@ -245,7 +248,7 @@ function la_api_(p){
   if(!lead) return { ok: false, error: 'not_found', hint: 'This lead is not in your data' };
   var rows = la_rows_(coll, id);
   if(p.action === 'lead_history'){
-    return { ok: true, coll: coll, id: id, lead: { id: id, name: la_name_(lead), status: la_s_(lead.stage || lead.status || lead.lead_status), owner: la_s_(lead.owner) },
+    return { ok: true, coll: coll, id: id, lead: { id: id, name: la_name_(lead), status: la_s_(lead.lead_status || lead.stage || lead.status), owner: la_s_(lead.owner) },
              rows: rows.map(function(r){ return { id: r.id, ts: r.ts, field: r.field, from: r.from, to: r.to, remark: r.remark || '', by: r.by, byName: r.byName || '', src: r.src || 'app', hrs: r.hrs, sla: r.sla, late: r.late }; }),
              facts: la_facts_(lead, rows, Date.now()) };
   }
