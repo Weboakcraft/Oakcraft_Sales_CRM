@@ -315,7 +315,7 @@ function headHTML(l){
 LQL.open = function(coll, id){
   var l = findLead(coll, id);
   if(!l){ say('Lead not found on this device — please refresh'); return; }
-  LQL.cur = { coll:coll, id:id, tab:'timeline', rows:localRows(coll, id), facts:null, review:null, src:'local' };
+  LQL.cur = { coll:coll, id:id, tab:'info', rows:localRows(coll, id), facts:null, review:null, src:'local' };
   openModal('<div class="modal-head"><h3>Lead details</h3><button class="icon-btn" onclick="closeModal()">✕</button></div><div class="modal-body" id="lql-body"></div>');
   try{ el('modal').classList.add('lql-wide'); }catch(e){}
   paintDetails();
@@ -329,13 +329,102 @@ LQL.open = function(coll, id){
 function paintDetails(){
   var b = el('lql-body'), c = LQL.cur; if(!b || !c) return;
   var l = findLead(c.coll, c.id); if(!l) return;
-  var tabs = '<div class="lql-tabs"><button class="' + (c.tab === 'timeline' ? 'on' : '') + '" onclick="LQL.tab(\'timeline\')">Activity timeline <span>' + c.rows.length + '</span></button>'
-    + '<button class="' + (c.tab === 'ai' ? 'on' : '') + '" onclick="LQL.tab(\'ai\')">' + SPARK + ' AI lead review</button></div>';
-  var body = c.tab === 'timeline'
-    ? (c.src === 'local' && !c.err ? '<div class="lql-note"><span class="lq-spin"></span> Loading the complete history…</div>' : '') + (c.err ? '<div class="lql-note">' + E(c.err) + '</div>' : '') + timelineHTML(c.rows)
+  var rem = remarksOf(c, l);
+  function tb(k, t, n){ return '<button class="' + (c.tab === k ? 'on' : '') + '" onclick="LQL.tab(\'' + k + '\')">' + t + (n != null ? ' <span>' + n + '</span>' : '') + '</button>'; }
+  var tabs = '<div class="lql-tabs">' + tb('info', 'Enquiry details') + tb('timeline', 'Activity timeline', c.rows.length) + tb('remarks', 'Remarks', rem.length) + tb('ai', SPARK + ' AI lead review') + '</div>';
+  var loading = (c.src === 'local' && !c.err ? '<div class="lql-note"><span class="lq-spin"></span> Loading the complete history…</div>' : '') + (c.err ? '<div class="lql-note">' + E(c.err) + '</div>' : '');
+  var body = c.tab === 'info' ? infoHTML(l)
+    : c.tab === 'timeline' ? loading + timelineHTML(c.rows)
+    : c.tab === 'remarks' ? loading + remarksHTML(rem)
     : reviewHTML(c);
-  b.innerHTML = headHTML(l) + factsHTML(c.facts, l) + tabs + '<div class="lql-pane">' + body + '</div>';
+  b.innerHTML = headHTML(l) + actionsHTML(c) + factsHTML(c.facts, l) + tabs + '<div class="lql-pane">' + body + '</div>';
 }
+/* ---- complete enquiry information (every stored field) ---- */
+var HIDE_INFO = { syncRev:1, srcRow:1, src_sig:1, statusSyncedAt:1, history:1, image:1 };
+function infoHTML(l){
+  var r = l.raw || {}, rows = [], k;
+  var keys = Object.keys(r).filter(function(x){ return x.charAt(0) !== '_' && !HIDE_INFO[x]; });
+  var first = ['id','enquiry_no','query_time','date','created_time_ist','createdAt','customer','full_name','sender_name','name','company','phone','phone_number','sender_mobile','sender_email','city','city_state','sender_city_state','source','platform','campaign_name','campaign','ad_name','product','subject','qty','quantity','value','stage','status','lead_status','owner','assigned_to','salesperson','followUpDate','followUpNote','note','discussion'];
+  keys.sort(function(a, b){ var x = first.indexOf(a), y = first.indexOf(b); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y); });
+  keys.forEach(function(k){
+    var v = r[k]; if(v == null || v === '') return;
+    if(typeof v === 'object'){ try{ v = JSON.stringify(v); }catch(e){ v = T(v); } }
+    v = T(v); if(/^data:/.test(v)) v = '(file)';
+    if(/^(owner|assigned_to|updatedBy|statusBy|followUpBy|respBy)$/.test(k)) v = userName(v) || v;
+    else if(/(date|time|At)$/i.test(k) && msOf(v)) v = fdate(v) + (ftime(v) && ftime(v) !== '00:00:00' ? ' ' + ftime(v) : '');
+    rows.push('<div class="lql-kv"><span>' + E(lbl(k)) + '</span><b>' + E(v.length > 600 ? v.slice(0, 599) + '…' : v) + '</b></div>');
+  });
+  if(l.coll === 'enquiries'){
+    try{ var cs = (DB.customers() || []).filter(function(c){ return c && (c.id === r.custId || LC(c.name) === LC(r.customer)); })[0];
+      if(cs) ['contact','phone','email','city','gstin','type'].forEach(function(k){ if(cs[k]) rows.push('<div class="lql-kv"><span>Customer ' + E(lbl(k).toLowerCase()) + '</span><b>' + E(cs[k]) + '</b></div>'); }); }catch(e){}
+  }
+  return '<div class="lql-kvs">' + rows.join('') + '</div>';
+}
+/* ---- every remark / note with its time ---- */
+function remarksOf(c, l){
+  var out = [];
+  (c.rows || []).forEach(function(a){
+    if(T(a.remark).trim()) out.push({ ts:a.ts, by:a.byName || userName(a.by) || a.by, text:a.remark, ctx: (a.field === 'status' || a.field === 'stage') ? 'Status → ' + T(a.to) : (a.field === 'update' ? 'Follow-up' : lbl(a.field)) });
+    if(/note|remark|discussion/i.test(T(a.field)) && T(a.to).trim()) out.push({ ts:a.ts, by:a.byName || userName(a.by) || a.by, text:a.to, ctx:lbl(a.field) + ' updated' });
+  });
+  var r = (l && l.raw) || {}, have = {};
+  out.forEach(function(x){ have[T(x.text).trim()] = 1; });
+  ['note','followUpNote','discussion','remarks','remark','cancelRemarks'].forEach(function(k){ var v = T(r[k]).trim(); if(v && !have[v]) out.push({ ts:r.followUpAt || r.updatedAt || '', by:userName(r.followUpBy || r.updatedBy || ''), text:v, ctx:'Current ' + lbl(k).toLowerCase() + (r.followUpAt || r.updatedAt ? '' : ' (time not recorded)') }); });
+  return out.sort(function(a, b){ return msOf(b.ts) - msOf(a.ts); });
+}
+function remarksHTML(list){
+  if(!list.length) return '<div class="lql-empty-box">No remarks recorded for this lead yet.</div>';
+  return list.map(function(x){
+    return '<div class="lql-rmk"><div class="lql-rmk-h"><b>' + E(x.ts ? fdate(x.ts) + ' ' + ftime(x.ts) : 'Time not recorded') + '</b> · ' + E(x.by || '—') + ' <span class="chip c-neutral">' + E(x.ctx) + '</span></div>'
+      + '<div class="lql-remark">“' + E(x.text) + '”</div></div>';
+  }).join('');
+}
+/* ---- the lead's own row controls (status, assign, edit, delete, select) ---- */
+function rowFor(id){
+  var c = el('content'); if(!c) return null;
+  var want = "'" + T(id).replace(/'/g, "\\'") + "'", trs = c.querySelectorAll('tbody tr'), i;
+  for(i = 0; i < trs.length; i++){
+    var x = trs[i].querySelectorAll('[onclick],[onchange]');
+    for(var j = 0; j < x.length; j++){ if((T(x[j].getAttribute('onclick')) + T(x[j].getAttribute('onchange'))).indexOf(want) >= 0) return trs[i]; }
+  }
+  return null;
+}
+LQL.rowFor = rowFor;
+function headOf(cell){
+  try{ var tr = cell.parentNode, idx = Array.prototype.indexOf.call(tr.children, cell), th = cell.closest('table').querySelectorAll('thead th')[idx]; return th ? T(th.textContent).replace(/[▼▲]/g, '').trim() : ''; }catch(e){ return ''; }
+}
+function actionsHTML(c){
+  var tr = rowFor(c.id); LQL._row = tr; LQL._ctl = [];
+  if(!tr) return '';
+  var parts = [];
+  Array.prototype.forEach.call(tr.querySelectorAll('select'), function(s){
+    var i = LQL._ctl.push(s) - 1, lab = headOf(s.closest('td')) || 'Change';
+    parts.push('<label class="lql-act"><span>' + E(lab.replace(/_/g, ' ')) + '</span><select onchange="LQL.proxySel(' + i + ',this.value)">'
+      + Array.prototype.map.call(s.options, function(o){ return '<option value="' + E(o.value) + '"' + (o.value === s.value ? ' selected' : '') + (o.disabled ? ' disabled' : '') + '>' + E(o.textContent) + '</option>'; }).join('') + '</select></label>');
+  });
+  Array.prototype.forEach.call(tr.querySelectorAll('button'), function(b){
+    var on = T(b.getAttribute('onclick'));
+    if(b.classList.contains('lql-vd') || /ocTrackHistory/.test(on)) return;
+    var i = LQL._ctl.push(b) - 1, t = T(b.title || b.textContent).trim() || 'Action';
+    var danger = /del|remove|trash/i.test(on + t);
+    parts.push('<button type="button" class="btn sm' + (danger ? ' lql-danger' : '') + '" onclick="LQL.proxyBtn(' + i + ')">' + (b.querySelector('svg') ? b.querySelector('svg').outerHTML : '') + E(t) + '</button>');
+  });
+  Array.prototype.forEach.call(tr.querySelectorAll('a[href^="tel:"],a[href*="wa.me"]'), function(a){
+    parts.push('<a class="btn sm" href="' + E(a.getAttribute('href')) + '" target="_blank" rel="noopener">' + E(/wa\.me/.test(a.href) ? 'WhatsApp' : 'Call ' + T(a.textContent).trim()) + '</a>');
+  });
+  if(!parts.length) return '';
+  return '<div class="lql-acts">' + parts.join('') + '</div>';
+}
+LQL.proxySel = function(i, v){
+  var s = LQL._ctl && LQL._ctl[i]; if(!s || !document.body.contains(s)){ say('Please reopen this lead — the list was refreshed'); return; }
+  s.value = v; s.dispatchEvent(new Event('change', { bubbles:true }));
+  setTimeout(function(){ if(LQL.cur && el('lql-body')) paintDetails(); }, 400);
+};
+LQL.proxyBtn = function(i){
+  var b = LQL._ctl && LQL._ctl[i]; if(!b || !document.body.contains(b)){ say('Please reopen this lead — the list was refreshed'); return; }
+  b.click();
+};
+
 LQL.tab = function(t){ if(!LQL.cur) return; LQL.cur.tab = t; paintDetails(); if(t === 'ai' && !LQL.cur.review && !LQL.cur.busy) LQL.review(false); };
 function list(title, items, acc){
   if(!items || !items.length) return '';

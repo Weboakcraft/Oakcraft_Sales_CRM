@@ -4,6 +4,15 @@ Enquiry → Quotation → Order → Dispatch pipeline for OakCraft. Single-file 
 (`index.html`) + Pro-forma Quotation Builder (`quotation-builder.html`), data in a
 Google Sheet through an Apps Script backend, plus an Android app (`android/`).
 
+## LEVQORA v92 — compact 5-field cards; everything else in View Details (build 2026.11.30.3)
+
+New: `levqora-compact.js`. No backend change (uses `lead_history` / `ai_lead_review` from v91).
+
+- **Meta, IndiaMART, Enquiries, GeM** show only *Enquiry ID · Enquiry date · Source · Customer · Phone* (+ View Details). **Orders** show only *Date · Order ID · Customer · Salesperson · Status* (View Details = the order detail window).
+- The original table stays in the page (hidden), so filters, search, date range, paging, sorting (Sort dropdown), bulk select (card checkbox / Select all) and every row action work exactly as before. Nothing is saved by this layer.
+- **View Details (leads)** has the row's own actions (status, assigned to, edit, delete — they run the normal code, remark prompt included) and four tabs: *Enquiry details* (every stored field), *Activity timeline*, *Remarks* (every remark / note with date and exact time, newest first), *AI lead review*.
+- Switch off on one device: `localStorage.setItem('lqc_off','1')` and reload.
+
 ## LEVQORA v91 — lead sections: premium cards, lead AI, View Details timeline, AI lead review (build 2026.11.30.2)
 
 New: `levqora-leads.js`, `apps-script/CodeGs_LeadActivity.gs` (bottom of the Apps Script file list; backend Version 63, rollback Version 62).

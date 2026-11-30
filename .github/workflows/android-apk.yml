@@ -21,6 +21,7 @@ on:
       - cust-search.js
       - levqora-ui.js
       - levqora-leads.js
+      - levqora-compact.js
       - "css/**"
       - manifest.webmanifest
       - "logo*.png"

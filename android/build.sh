@@ -46,7 +46,7 @@ cp ../index.html ../quotation-builder.html ../manifest.webmanifest ../logo.png .
 cp ../gp-bridge.js ../gp-quotation.js ../gp-order.js "$OUT/assets/www/"
 # v90: every other top-level script the page loads (Informatics Analytics, customer
 # search, LEVQORA UI) and the theme stylesheet — without them the app missed those features
-cp ../ai-analytics.js ../cust-search.js ../levqora-ui.js ../levqora-leads.js "$OUT/assets/www/"
+cp ../ai-analytics.js ../cust-search.js ../levqora-ui.js ../levqora-leads.js ../levqora-compact.js "$OUT/assets/www/"
 cp -r ../css "$OUT/assets/www/"
 cp -r ../icons ../lib "$OUT/assets/www/"
 echo "   assets: $(du -sh "$OUT/assets/www" | cut -f1)"
