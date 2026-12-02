@@ -4,6 +4,14 @@ Enquiry → Quotation → Order → Dispatch pipeline for OakCraft. Single-file 
 (`index.html`) + Pro-forma Quotation Builder (`quotation-builder.html`), data in a
 Google Sheet through an Apps Script backend, plus an Android app (`android/`).
 
+## LEVQORA v96 — Orders Excel includes the Dispatch orders (build 2026.12.02.1)
+- The **Orders** download now holds every order — Confirmed, In Production, Ready **and**
+  Dispatched, Delivered, Cancelled — in the Orders column format (19 columns). A status or
+  salesperson picked in the Orders filter, or a date range, still narrows the file.
+- The **Dispatch** download is unchanged (10 dispatch columns).
+- The Orders list on screen is unchanged (only Confirmed / In Production / Ready).
+- Tests: `crm_test/test_export.py`.
+
 ## LEVQORA v95 — Qualified row buttons no longer overlap (build 2026.11.30.6)
 - The theme sizes `.row-actions` buttons for 30 px icons. In Qualified the text buttons
   "Open" and "Details", with "View Details" between them, spilled over each other and

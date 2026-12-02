@@ -4,7 +4,9 @@
      1. Orders  = only Confirmed / In Production / Ready.
         Dispatch = Dispatched / Delivered / Cancelled (cancelled orders without
         a dispatch row are shown read-only; NO dispatch row is ever created
-        for them). Lists, cards, sidebar badges and Excel export all follow.
+        for them). Lists, cards and sidebar badges follow. Excel: the Orders
+        download holds every order (incl. the Dispatch ones, v96); the Dispatch
+        download is unchanged.
      2. Premium status cards for Orders + Dispatch, and every other `.kpi`
         card in the CRM gets the same design (accent colour, hover, active).
      3. LEVQORA AI — rule-based signals that work for every user, offline:
@@ -355,7 +357,10 @@ function installSplit(){
   wrap('exportExcel', function(inner){
     return function(section){
       var self = this, args = arguments;
-      if(section === 'orders') return withOrdersOnly(function(){ return inner.apply(self, args); }, true);
+      /* v96: the Orders Excel holds EVERY order (Confirmed / In Production / Ready
+         and the Dispatched / Delivered / Cancelled ones shown in Dispatch) in the
+         Orders column format. A status picked in the Orders filter still narrows it. */
+      if(section === 'orders') return inner.apply(self, args);
       if(section === 'dispatch') return withDispatchPlus(function(){ return inner.apply(self, args); }, true);
       return inner.apply(self, args);
     };
