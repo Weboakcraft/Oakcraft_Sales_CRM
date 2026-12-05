@@ -574,7 +574,13 @@ body.exporting .page{visibility:visible !important; opacity:1 !important}
           <option value="amount">Add freight amount (₹)</option>
         </select>
       </div>
-      <div class="f"><label>Warranty <span class="lockbadge" title="Locked">🔒 Locked</span></label><input id="inWar" class="locked" readonly tabindex="-1" title="Warranty is locked and cannot be edited"></div>
+      <div class="f"><label>Warranty</label>
+        <select id="inWar" onchange="S.warranty=this.value; R()">
+          <option value="1 Year — manufacturing defects">1 Year — manufacturing defects</option>
+          <option value="2 Years — manufacturing defects">2 Years — manufacturing defects</option>
+          <option value="3 Years — manufacturing defects">3 Years — manufacturing defects</option>
+        </select>
+      </div>
     </div>
     <div class="f" id="frAmtWrap" style="display:none"><label>Freight amount (₹, ex-GST — added to taxable value)</label><input type="number" id="inFreight" value="0" oninput="S.freight=parseFloat(this.value)||0; R()"></div>
     <div class="f"><label>Payment terms</label><input id="inPay" oninput="S.payTerms=this.value; R()"></div>
@@ -1521,6 +1527,7 @@ function newQuotation(){
   dateManual = false;
   S.co=""; S.attn=""; S.addr=""; S.cgstin=""; S.cph=""; S.state="Delhi"; S.shipTo="";
   S.items=[]; S.freight=0; S.freightMode="none"; S.amc=amcDefaults();
+  S.warranty="1 Year — manufacturing defects";
   document.getElementById('frAmtWrap').style.display='none';
   S.date=new Date().toISOString().slice(0,10);
   document.getElementById('pdfbar').classList.remove('show');
@@ -1548,7 +1555,14 @@ function syncInputs(){
   document.getElementById('inCPh').value = S.cph;
   document.getElementById('inState').value = S.state;
   document.getElementById('inFreight').value = S.freight;
-  document.getElementById('inWar').value = S.warranty;
+  (function(){
+    /* Purani saved quotation me koi aur warranty text ho to use dropdown me option bana kar dikhao */
+    var w = document.getElementById('inWar');
+    if(S.warranty && ![].some.call(w.options, function(o){ return o.value === S.warranty; })){
+      var o = document.createElement('option'); o.value = o.textContent = S.warranty; w.appendChild(o);
+    }
+    w.value = S.warranty;
+  })();
   document.getElementById('inPay').value = S.payTerms;
   document.getElementById('inTerms').value = S.terms;
   try{ renderAmcEditor(); }catch(e){}
