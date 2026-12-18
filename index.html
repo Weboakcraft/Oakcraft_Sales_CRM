@@ -21303,10 +21303,11 @@ console.log('[oc v67] order PDF button + Gem bulk upload');
 
 <script>
 /* ====================================================================== *
- *  v68 — ORDERS EXCEL: SIRF YE 15 COLUMN (isi order me)                   *
- *  Date · Order ID · Customer · Product · Qty · Salesperson ·             *
- *  Billing Amount · Freight Amount · Total Amount · Full Amount ·         *
- *  Pending Balance Amount · Advance Payment Amt · Number of Boxes ·       *
+ *  v68 — ORDERS EXCEL: SIRF YE 19 COLUMN (isi order me)                   *
+ *  Date · Order ID · Customer · Contact Person · Phone · Email ·          *
+ *  City · Product · Qty · Salesperson · Billing Amount ·                  *
+ *  Freight Amount · Total Amount · Advance Payment Amt ·                  *
+ *  Full Amount · Pending Balance Amount · Number of Boxes ·               *
  *  Box Amount (without GST) · Status                                      *
  *  Filters (status card / dropdown, salesperson, date range) pehle jaise  *
  *  lagte hain -- sirf columns chhant-te hain. Billing Amount form ka      *
@@ -21316,7 +21317,7 @@ console.log('[oc v67] order PDF button + Gem bulk upload');
 'use strict';
 /* v83: customer contact details (Contact Person, Phone, Email, City) Customer ke baad */
 var ORDER_COLS = ['Date','Order ID','Customer','Contact Person','Phone','Email','City','Product','Qty','Salesperson','Billing Amount','Freight Amount',
-  'Total Amount','Full Amount','Pending Balance Amount','Advance Payment Amt','Number of Boxes','Box Amount (without GST)','Status'];
+  'Total Amount','Advance Payment Amt','Full Amount','Pending Balance Amount','Number of Boxes','Box Amount (without GST)','Status'];
 window.OC_ORDER_EXPORT_COLS = ORDER_COLS;
 function blank(v){ return v == null || String(v).trim() === ''; }
 function contactMaps(){
@@ -21374,7 +21375,7 @@ if(typeof _ex === 'function' && !_ex.__v68){
   };
   w.__v68 = 1; window.exportExcel = w;
 }
-console.log('[oc v68] orders Excel: 15 fixed columns');
+console.log('[oc v68] orders Excel: 19 fixed columns');
 })();
 </script>
 
