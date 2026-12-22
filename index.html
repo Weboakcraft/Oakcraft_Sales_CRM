@@ -1532,7 +1532,25 @@ function saveOrder(id){
     else if(existing && existing.gp){ rec.gp=existing.gp; rec.gpPct=existing.gpPct; rec.gpAmount=existing.gpAmount; }
   }catch(e){}
   const list=DB.orders();
-  if(id){ const ex=list.find(x=>x.id===id); if(!ex){ toast('Order not found'); return; } Object.assign(ex,rec);} else {rec.id=uid('ORD-');rec.date=todayLocal();stampOwner(rec);list.unshift(rec);}
+  if(id){
+    const ex=list.find(x=>x.id===id); if(!ex){ toast('Order not found'); return; }
+    Object.assign(ex,rec);
+    /* Salesperson sudhra to order bhi usi ka ho jaye. Naya order banate waqt
+       stampOwner yahi karta hai, par edit par owner create ke baad jam jaata
+       tha -- isliye galat naam ek baar chun jaane par asli salesperson ko apna
+       order dikhta hi nahi tha aur UI se theek karne ka koi raasta nahi tha.
+       Sirf admin, aur sirf tab jab naam kisi ACTIVE user se match kare. */
+    try{
+      if(AUTH.isAdmin()){
+        const _own=(window.ocOwnerBySalesperson?window.ocOwnerBySalesperson(ex):'')||'';
+        if(_own && String(_own).toLowerCase()!==String(ex.owner||'').toLowerCase()){
+          ex.owner=String(_own).toLowerCase();
+          ex.ownerEmail=ex.owner;
+          ex.__ocOwnerMove=1;   /* owner guard ko batao: ye badlav jaan-boojh ke hai */
+        }
+      }
+    }catch(e){}
+  } else {rec.id=uid('ORD-');rec.date=todayLocal();stampOwner(rec);list.unshift(rec);}
   DB.save('orders',list); closeModal(); toast(id?'Order updated':'Order added'); refreshBadges(); setView('orders');
 }
 function saveEnq(id){
@@ -5955,8 +5973,14 @@ DB.save = function(k, v){
         if(!o) return;
         if(!o.id || !SEQ.test(S(o.id))) o.id = newId();
         var p = old[S(o.id)]; if(!p) return;
-        o.owner      = p.owner      || o.owner;
-        o.ownerEmail = p.ownerEmail || o.ownerEmail;
+        if(o.__ocOwnerMove){
+          /* saveOrder ne salesperson ke hisaab se owner badla hai -- ye ek
+             baar ka chhoot hai, baki har soorat me owner jama hua rehta hai */
+          delete o.__ocOwnerMove;
+        }else{
+          o.owner      = p.owner      || o.owner;
+          o.ownerEmail = p.ownerEmail || o.ownerEmail;
+        }
         o.createdBy  = p.createdBy  || o.createdBy;
         o.createdAt  = p.createdAt  || o.createdAt;
         o.date       = p.date       || o.date;
